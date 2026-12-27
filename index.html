@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d16">
+<title>LogicCandle - Trading Platform</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#080d16;color:#fff;
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+header{
+  height:65px;padding:0 17px;
+  display:flex;align-items:center;
+  justify-content:space-between;
+  background:#101927;border-bottom:1px solid #263246;
+}
+.logo{font-size:21px;font-weight:900;color:#e8b84d}
+.logo span{color:white}
+.status{font-size:11px;color:#41d69a}
+main{max-width:1100px;margin:auto;padding:16px}
+.balance{
+  background:linear-gradient(120deg,#18283b,#101927);
+  border:1px solid #34445a;border-radius:12px;
+  padding:17px;margin-bottom:15px;
+}
+.small{font-size:12px;color:#9baabd}
+.amount{font-size:27px;font-weight:bold;margin-top:7px;color:#f3c65d}
+.demo{font-size:10px;color:#f1bd51;margin-top:7px}
+.market{
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:12px;
+}
+.market h3{font-size:16px}
+.price{font-size:20px;font-weight:bold;color:#39d99b}
+.chartbox{
+  background:#101927;border:1px solid #29374b;
+  border-radius:12px;padding:12px;margin-bottom:15px;
+}
+.charthead{
+  display:flex;justify-content:space-between;
+  margin-bottom:10px;font-size:12px;color:#a9b7c9;
+}
+canvas{width:100%;height:280px;display:block}
+.timer{
+  text-align:center;font-size:12px;
+  color:#f3c65d;margin-top:8px;
+}
+.tradebox{
+  background:#101927;border:1px solid #29374b;
+  padding:16px;border-radius:12px;
+}
+.tradebox h3{font-size:16px;margin-bottom:15px}
+label{display:block;font-size:12px;color:#a9b7c9;margin-bottom:7px}
+input{
+  width:100%;padding:14px;border-radius:8px;
+  background:#080d16;border:1px solid #39485d;
+  color:white;font-size:17px;outline:none;
+}
+.buttons{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:12px;margin-top:15px;
+}
+button{
+  padding:15px 8px;border:0;border-radius:8px;
+  font-size:15px;font-weight:bold;color:white;
+  cursor:pointer;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.buy{background:#0caa76}
+.sell{background:#d74d57}
+.tradeinfo{
+  margin-top:15px;padding:13px;
+  background:#080d16;border-radius:8px;
+  font-size:12px;color:#a9b7c9;line-height:1.8;
+}
+.history{
+  margin-top:17px;background:#101927;
+  border:1px solid #29374b;border-radius:12px;
+  padding:15px;
+}
+.history h3{font-size:15px;margin-bottom:12px}
+.historyrow{
+  display:flex;justify-content:space-between;
+  gap:10px;padding:12px 0;
+  border-bottom:1px solid #263246;
+  font-size:12px;
+}
+.green{color:#39d99b}
+.red{color:#ff6874}
+footer{
+  text-align:center;color:#758399;
+  font-size:11px;padding:25px 10px;
+}
+@media(min-width:700px){
+  main{padding:25px}
+  .layout{display:grid;grid-template-columns:1.5fr 1fr;gap:15px}
+  .balance{margin-bottom:15px}
+  canvas{height:360px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">LOGIC<span>CANDLE</span></div>
+  <div class="status">● DEMO MARKET</div>
+</header>
+
+<main>
+
+<section class="balance">
+  <div class="small">DEMO ACCOUNT BALANCE</div>
+  <div class="amount">KSh 10,000.00</div>
+  <div class="demo">VIRTUAL FUNDS · NOT REAL MONEY</div>
+</section>
+
+<div class="layout">
+
+<section>
+  <div class="chartbox">
+    <div class="market">
+      <h3>DEMO / KES</h3>
+      <div class="price" id="currentPrice">100.00</div>
+    </div>
+
+    <div class="charthead">
+      <span>LIVE DEMO CANDLESTICK CHART</span>
+      <span>10 SECONDS</span>
+    </div>
+
+    <canvas id="chart"></canvas>
+    <div class="timer" id="candleTimer">
+      Next candle in 10 seconds
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="tradebox">
+    <h3>Place Your Trade</h3>
+
+    <label for="tradeAmount">Trade Amount (KES)</label>
+    <input id="tradeAmount" type="number"
+      min="100" step="100" value="100">
+
+    <div class="buttons">
+      <button class="buy" id="buyBtn"
+        onclick="placeTrade('BUY')">
+        ▲ BUY
+      </button>
+
+      <button class="sell" id="sellBtn"
+        onclick="placeTrade('SELL')">
+        ▼ SELL
+      </button>
+    </div>
+
+    <div class="tradeinfo" id="tradeStatus">
+      Trade duration: 10 seconds<br>
+      Select BUY or SELL to start a demo trade.<br>
+      No real money is used.
+    </div>
+  </div>
+
+  <div class="history">
+    <h3>Recent Trades</h3>
+    <div id="historyList">
+      <div class="small">No trades yet.</div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  LOGICCANDLE © 2026<br>
+  Demo trading environment. Simulated prices only.
+</footer>
+
+</main>
+
+<script>
+const canvas=document.getElementById("chart");
+const ctx=canvas.getContext("2d");
+
+let price=100;
+let candles=[];
+let candleStart=Date.now();
+let lastUpdate=Date.now();
+let trades=[];
+let tradeRunning=false;
+
+function makeCandle(){
+  return {
+    open:price,
+    high:price,
+    low:price,
+    close:price,
+    start:Date.now()
+  };
+}
+
+candles.push(makeCandle());
+
+function updatePrice(){
+  const movement=(Math.random()-.49)*0.22;
+  price=Math.max(1,price+movement);
+
+  const candle=candles[candles.length-1];
+  candle.close=price;
+  candle.high=Math.max(candle.high,price);
+  candle.low=Math.min(candle.low,price);
+
+  document.getElementById("currentPrice").textContent=
+    price.toFixed(2);
+
+  if(Date.now()-candleStart>=10000){
+    candles.push(makeCandle());
+    candleStart=Date.now();
+
+    if(candles.length>35)candles.shift();
+  }
+
+  document.getElementById("candleTimer").textContent=
+    "Current candle: "+
+    Math.ceil((10000-(Date.now()-candleStart))/1000)+
+    " seconds remaining";
+
+  drawChart();
+}
+
+function drawChart(){
+  const rect=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=rect.width*dpr;
+  canvas.height=rect.height*dpr;
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  const w=rect.width;
+  const h=rect.height;
+
+  ctx.clearRect(0,0,w,h);
+
+  let high=Math.max(...candles.map(c=>c.high));
+  let low=Math.min(...candles.map(c=>c.low));
+
+  const range=Math.max(high-low,0.5);
+  high+=range*.15;
+  low-=range*.15;
+
+  function y(v){
+    return h-((v-low)/(high-low))*h;
+  }
+
+  ctx.strokeStyle="#263246";
+  ctx.lineWidth=1;
+
+  for(let i=0;i<5;i++){
+    const gy=i*h/4;
+    ctx.beginPath();
+    ctx.moveTo(0,gy);
+    ctx.lineTo(w,gy);
+    ctx.stroke();
+  }
+
+  const gap=w/candles.length;
+  const candleWidth=Math.max(4,gap*.52);
+
+  candles.forEach((c,i)=>{
+    const x=i*gap+gap/2;
+    const up=c.close>=c.open;
+    const color=up?"#18c98b":"#f05260";
+
+    ctx.strokeStyle=color;
+    ctx.fillStyle=color;
+    ctx.lineWidth=1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(x,y(c.high));
+    ctx.lineTo(x,y(c.low));
+    ctx.stroke();
+
+    const top=y(Math.max(c.open,c.close));
+    const bottom=y(Math.min(c.open,c.close));
+    const bodyHeight=Math.max(2,bottom-top);
+
+    ctx.fillRect(
+      x-candleWidth/2,
+      top,
+      candleWidth,
+      bodyHeight
+    );
+  });
+}
+
+function placeTrade(direction){
+  if(tradeRunning){
+    alert("Please wait for the current demo trade to finish.");
+    return;
+  }
+
+  const amount=Number(
+    document.getElementById("tradeAmount").value
+  );
+
+  if(!Number.isFinite(amount)||amount<100){
+    alert("Minimum demo trade amount is KSh 100.");
+    return;
+  }
+
+  const entryPrice=price;
+  const start=Date.now();
+  const end=start+10000;
+
+  tradeRunning=true;
+
+  document.getElementById("buyBtn").disabled=true;
+  document.getElementById("sellBtn").disabled=true;
+
+  const status=document.getElementById("tradeStatus");
+
+  status.innerHTML=
+    "DEMO TRADE RUNNING<br>"+
+    "Direction: "+direction+"<br>"+
+    "Amount: KSh "+amount.toLocaleString("en-KE")+"<br>"+
+    "Entry price: "+entryPrice.toFixed(2)+"<br>"+
+    "Time remaining: 10 seconds";
+
+  const interval=setInterval(()=>{
+    const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+
+    status.innerHTML=
+      "DEMO TRADE RUNNING<br>"+
+      "Direction: "+direction+"<br>"+
+      "Amount: KSh "+amount.toLocaleString("en-KE")+"<br>"+
+      "Entry price: "+entryPrice.toFixed(2)+"<br>"+
+      "Time remaining: "+remaining+" seconds";
+
+    if(Date.now()>=end){
+      clearInterval(interval);
+
+      const exitPrice=price;
+      const won=direction==="BUY"
+        ? exitPrice>entryPrice
+        : exitPrice<entryPrice;
+
+      const result=won?"WON":"LOST";
+
+      status.innerHTML=
+        "<strong class='"+(won?"green":"red")+"'>"+
+        "DEMO TRADE "+result+"</strong><br>"+
+        "Direction: "+direction+"<br>"+
+        "Entry: "+entryPrice.toFixed(2)+"<br>"+
+        "Exit: "+exitPrice.toFixed(2)+"<br>"+
+        "Duration: 10 seconds<br>"+
+        "No real funds were deducted.";
+
+      trades.unshift({
+        direction,amount,entryPrice,exitPrice,result
+      });
+
+      trades=trades.slice(0,10);
+      showHistory();
+
+      tradeRunning=false;
+      document.getElementById("buyBtn").disabled=false;
+      document.getElementById("sellBtn").disabled=false;
+    }
+  },200);
+}
+
+function showHistory(){
+  const list=document.getElementById("historyList");
+
+  if(!trades.length){
+    list.innerHTML='<div class="small">No trades yet.</div>';
+    return;
+  }
+
+  list.innerHTML=trades.map(t=>`
+    <div class="historyrow">
+      <div>
+        <strong>${t.direction}</strong><br>
+        <span class="small">KSh ${t.amount.toLocaleString("en-KE")}</span>
+      </div>
+      <div style="text-align:right">
+        <strong class="${t.result==="WON"?"green":"red"}">
+          ${t.result}
+        </strong><br>
+        <span class="small">${t.exitPrice.toFixed(2)}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+setInterval(updatePrice,500);
+window.addEventListener("resize",drawChart);
+drawChart();
+</script>
+
+</body>
+</html>
