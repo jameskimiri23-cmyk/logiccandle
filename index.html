@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,7 +48,8 @@ canvas{width:100%;height:280px;display:block}
 .sell{background:#d74d57}
 .tradeinfo{margin-top:15px;padding:13px;background:#080d16;border-radius:8px;font-size:12px;color:#a9b7c9;line-height:1.8}
 .historyrow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #263246;font-size:12px}
-.green{color:#39d99b}.red{color:#ff6874}
+.green{color:#39d99b}
+.red{color:#ff6874}
 footer{text-align:center;color:#758399;font-size:11px;padding:25px 10px}
 #dashboard{display:none}
 @media(min-width:700px){
@@ -72,14 +72,18 @@ canvas{height:360px}
 <section class="auth" id="authBox">
 <h2 id="authTitle">Create Account</h2>
 <p id="authDescription">Register to access your LogicCandle account.</p>
+
 <div id="registerBox">
 <label for="fullName">Full name</label>
 <input id="fullName" type="text" placeholder="Your full name">
 </div>
+
 <label for="email">Email address</label>
 <input id="email" type="email" placeholder="Enter your email">
+
 <label for="password">Password</label>
 <input id="password" type="password" placeholder="At least 6 characters">
+
 <button class="primary" id="authSubmit" onclick="submitAuth()">CREATE ACCOUNT</button>
 <button class="secondary" id="switchAuth" onclick="toggleAuth()">I already have an account</button>
 <div class="authmsg" id="authMessage"></div>
@@ -105,28 +109,42 @@ canvas{height:360px}
 
 <div class="walletform" id="depositForm">
 <h3>Deposit Funds</h3>
+
+<label for="depositPhone">M-Pesa phone number</label>
+<input id="depositPhone" type="tel" inputmode="tel"
+placeholder="07XXXXXXXX or 2547XXXXXXXX">
+
 <label for="depositAmount">Deposit amount (KES)</label>
-<input id="depositAmount" type="number" min="100" placeholder="Enter amount">
+<input id="depositAmount" type="number" min="100" step="1"
+placeholder="Enter amount">
+
 <button class="deposit" onclick="demoDeposit()">CONTINUE DEPOSIT</button>
 </div>
 
 <div class="walletform" id="withdrawForm">
 <h3>Withdraw Funds</h3>
+
+<label for="withdrawPhone">M-Pesa phone number</label>
+<input id="withdrawPhone" type="tel" inputmode="tel"
+placeholder="07XXXXXXXX or 2547XXXXXXXX">
+
 <label for="withdrawAmount">Withdrawal amount (KES)</label>
-<input id="withdrawAmount" type="number" min="100" placeholder="Enter amount">
-<label for="mpesaNumber">M-Pesa phone number</label>
-<input id="mpesaNumber" type="tel" placeholder="2547XXXXXXXX">
+<input id="withdrawAmount" type="number" min="100" step="1"
+placeholder="Enter amount">
+
 <button class="withdraw" onclick="demoWithdraw()">CONTINUE WITHDRAWAL</button>
 </div>
 
 <div class="notice" id="walletMessage">
-Demo wallet only. Payment and withdrawal services are not connected yet.
+Demo wallet only. Real M-Pesa payments and withdrawals are not connected.
 </div>
 </section>
 
 <section class="history">
 <h3>Wallet Transactions</h3>
-<div id="walletHistory"><div class="small">No transactions yet.</div></div>
+<div id="walletHistory">
+<div class="small">No transactions yet.</div>
+</div>
 </section>
 
 <div class="layout">
@@ -150,23 +168,29 @@ Demo wallet only. Payment and withdrawal services are not connected yet.
 <h3>Place Your Demo Trade</h3>
 <label for="tradeAmount">Trade Amount (KES)</label>
 <input id="tradeAmount" type="number" min="100" step="100" value="100">
+
 <div class="buttons">
 <button class="buy" id="buyBtn" onclick="placeTrade('BUY')">▲ BUY</button>
 <button class="sell" id="sellBtn" onclick="placeTrade('SELL')">▼ SELL</button>
 </div>
+
 <div class="tradeinfo" id="tradeStatus">
 Trade duration: 10 seconds<br>
 Select BUY or SELL to start a demo trade.<br>
 No real money is used.
 </div>
 </div>
+
 <div class="history">
 <h3>Recent Trades</h3>
-<div id="historyList"><div class="small">No trades yet.</div></div>
+<div id="historyList">
+<div class="small">No trades yet.</div>
+</div>
 </div>
 </section>
 </div>
 </section>
+
 <footer>LOGICCANDLE © 2026<br>Demo trading and wallet environment. Simulated funds and prices only.</footer>
 </main>
 
@@ -181,7 +205,10 @@ let walletTransactions=[];
 let trades=[];
 
 function money(n){
-return "KSh "+Number(n).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
+return "KSh "+Number(n).toLocaleString("en-KE",{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
 }
 
 function updateWallet(){
@@ -189,71 +216,129 @@ document.getElementById("walletBalance").textContent=money(walletBalance);
 document.getElementById("balanceDisplay").textContent=money(walletBalance);
 }
 
+function normalizePhone(value){
+let phone=value.trim().replace(/[\s-]/g,"");
+
+if(phone.startsWith("+254")){
+phone=phone.substring(1);
+}else if(phone.startsWith("0")){
+phone="254"+phone.substring(1);
+}
+
+return phone;
+}
+
+function validMpesaPhone(value){
+const phone=normalizePhone(value);
+return /^254(7|1)\d{8}$/.test(phone);
+}
+
 function openWalletForm(id){
 document.getElementById("depositForm").style.display="none";
 document.getElementById("withdrawForm").style.display="none";
+
 document.getElementById(id).style.display="block";
-document.getElementById("walletMessage").textContent="Demo mode: no real payment will be processed.";
+document.getElementById("walletMessage").textContent=
+"Enter your M-Pesa phone number and amount. Demo mode: no real payment will be processed.";
 }
 
 function demoDeposit(){
 const amount=Number(document.getElementById("depositAmount").value);
-if(!Number.isFinite(amount)||amount<100){
-alert("Minimum demo deposit is KSh 100.");
+const phone=document.getElementById("depositPhone").value;
+
+if(!validMpesaPhone(phone)){
+alert("Enter a valid Kenyan M-Pesa number, such as 0712345678 or 254712345678.");
 return;
 }
+
+if(!Number.isSafeInteger(amount)||amount<100){
+alert("Minimum demo deposit is KSh 100. Enter a whole number.");
+return;
+}
+
 walletBalance+=amount;
 addWalletTransaction("DEMO DEPOSIT",amount);
+
 updateWallet();
+
 document.getElementById("depositAmount").value="";
+document.getElementById("depositPhone").value="";
 document.getElementById("depositForm").style.display="none";
-document.getElementById("walletMessage").textContent="Demo deposit recorded. No real money was received.";
+
+document.getElementById("walletMessage").textContent=
+"Demo deposit recorded for the entered phone number. No real money was received.";
 }
 
 function demoWithdraw(){
 const amount=Number(document.getElementById("withdrawAmount").value);
-const phone=document.getElementById("mpesaNumber").value.trim();
+const phone=document.getElementById("withdrawPhone").value;
 
-if(!Number.isFinite(amount)||amount<100){
-alert("Minimum demo withdrawal is KSh 100.");
+if(!validMpesaPhone(phone)){
+alert("Enter a valid Kenyan M-Pesa number, such as 0712345678 or 254712345678.");
 return;
 }
+
+if(!Number.isSafeInteger(amount)||amount<100){
+alert("Minimum demo withdrawal is KSh 100. Enter a whole number.");
+return;
+}
+
 if(amount>walletBalance){
 alert("Insufficient demo wallet balance.");
 return;
 }
-if(!/^2547\d{8}$/.test(phone)){
-alert("Enter a valid M-Pesa number starting with 2547.");
-return;
-}
+
 walletBalance-=amount;
 addWalletTransaction("DEMO WITHDRAWAL",amount);
+
 updateWallet();
+
 document.getElementById("withdrawAmount").value="";
-document.getElementById("mpesaNumber").value="";
+document.getElementById("withdrawPhone").value="";
 document.getElementById("withdrawForm").style.display="none";
-document.getElementById("walletMessage").textContent="Demo withdrawal recorded. No money was sent to M-Pesa.";
+
+document.getElementById("walletMessage").textContent=
+"Demo withdrawal recorded. No money was sent to M-Pesa.";
 }
 
 function addWalletTransaction(type,amount){
 walletTransactions.unshift({
-type,amount,date:new Date().toLocaleString()
+type,
+amount,
+date:new Date().toLocaleString()
 });
+
 walletTransactions=walletTransactions.slice(0,20);
-document.getElementById("walletHistory").innerHTML=walletTransactions.map(t=>`
+
+document.getElementById("walletHistory").innerHTML=
+walletTransactions.map(t=>`
 <div class="historyrow">
-<div><strong>${t.type}</strong><br><span class="small">${t.date}</span></div>
+<div>
+<strong>${t.type}</strong><br>
+<span class="small">${t.date}</span>
+</div>
 <div><strong>${money(t.amount)}</strong></div>
 </div>`).join("");
 }
 
 function toggleAuth(){
 isLogin=!isLogin;
-document.getElementById("authTitle").textContent=isLogin?"Welcome Back":"Create Account";
-document.getElementById("authDescription").textContent=isLogin?"Log in to your LogicCandle account.":"Register to access your LogicCandle account.";
-document.getElementById("registerBox").style.display=isLogin?"none":"block";
-document.getElementById("authSubmit").textContent=isLogin?"LOG IN":"CREATE ACCOUNT";
-document.getElementById("switchAuth").textContent=isLogin?"Create a new account":"I already have an account";
+
+document.getElementById("authTitle").textContent=
+isLogin?"Welcome Back":"Create Account";
+
+document.getElementById("authDescription").textContent=
+isLogin?"Log in to your LogicCandle account.":"Register to access your LogicCandle account.";
+
+document.getElementById("registerBox").style.display=
+isLogin?"none":"block";
+
+document.getElementById("authSubmit").textContent=
+isLogin?"LOG IN":"CREATE ACCOUNT";
+
+document.getElementById("switchAuth").textContent=
+isLogin?"Create a new account":"I already have an account";
+
 document.getElementById("authMessage").textContent="";
 }
 
@@ -261,26 +346,46 @@ async function submitAuth(){
 const email=document.getElementById("email").value.trim();
 const password=document.getElementById("password").value;
 const fullName=document.getElementById("fullName").value.trim();
+
 const message=document.getElementById("authMessage");
 const submit=document.getElementById("authSubmit");
 
-if(!email||!password){message.textContent="Please enter your email and password.";return;}
-if(password.length<6){message.textContent="Password must be at least 6 characters.";return;}
-if(!isLogin&&!fullName){message.textContent="Please enter your full name.";return;}
+if(!email||!password){
+message.textContent="Please enter your email and password.";
+return;
+}
+
+if(password.length<6){
+message.textContent="Password must be at least 6 characters.";
+return;
+}
+
+if(!isLogin&&!fullName){
+message.textContent="Please enter your full name.";
+return;
+}
 
 submit.disabled=true;
 message.textContent="Please wait...";
 
 try{
 if(isLogin){
-const {data,error}=await db.auth.signInWithPassword({email,password});
+const {data,error}=await db.auth.signInWithPassword({
+email,password
+});
+
 if(error)throw error;
 await showDashboard(data.session);
+
 }else{
 const {data,error}=await db.auth.signUp({
-email,password,options:{data:{full_name:fullName}}
+email,
+password,
+options:{data:{full_name:fullName}}
 });
+
 if(error)throw error;
+
 if(data.session){
 await showDashboard(data.session);
 }else{
@@ -301,15 +406,18 @@ document.getElementById("dashboard").style.display="none";
 document.getElementById("logoutBtn").style.display="none";
 return;
 }
+
 document.getElementById("authBox").style.display="none";
 document.getElementById("dashboard").style.display="block";
 document.getElementById("logoutBtn").style.display="block";
+
 updateWallet();
 startChart();
 }
 
 async function logout(){
 await db.auth.signOut();
+
 document.getElementById("dashboard").style.display="none";
 document.getElementById("authBox").style.display="block";
 document.getElementById("logoutBtn").style.display="none";
@@ -323,12 +431,15 @@ if(event==="SIGNED_OUT")showDashboard(null);
 
 async function checkSession(){
 const {data,error}=await db.auth.getSession();
+
 if(error){
 document.getElementById("authMessage").textContent=error.message;
 return;
 }
+
 if(data.session)await showDashboard(data.session);
 }
+
 checkSession();
 
 // DEMO CANDLE CHART
@@ -352,89 +463,130 @@ const firstStart=now-MAX_CANDLES*CANDLE_MS;
 for(let i=0;i<MAX_CANDLES;i++){
 const open=simulatedPrice;
 let high=open,low=open,close=open;
+
 for(let j=0;j<20;j++){
 close=Math.max(1,close+(Math.random()-.49)*.22);
 high=Math.max(high,close);
 low=Math.min(low,close);
 }
-candles.push({open,high,low,close,start:firstStart+i*CANDLE_MS});
+
+candles.push({
+open,high,low,close,
+start:firstStart+i*CANDLE_MS
+});
+
 simulatedPrice=close;
 }
+
 price=simulatedPrice;
 candles.push(makeCandle(price,now));
 }
 
 function updatePrice(){
 const now=Date.now();
+
 price=Math.max(1,price+(Math.random()-.49)*.22);
+
 let candle=candles[candles.length-1];
 
 while(now>=candle.start+CANDLE_MS){
 candles.push(makeCandle(price,candle.start+CANDLE_MS));
+
 if(candles.length>MAX_CANDLES+1)candles.shift();
+
 candle=candles[candles.length-1];
 }
+
 candle.close=price;
 candle.high=Math.max(candle.high,price);
 candle.low=Math.min(candle.low,price);
 
 document.getElementById("currentPrice").textContent=price.toFixed(2);
-const remaining=Math.max(0,Math.ceil((candle.start+CANDLE_MS-now)/1000));
-document.getElementById("candleTimer").textContent="Current candle closes in "+remaining+" seconds";
+
+const remaining=Math.max(0,Math.ceil(
+(candle.start+CANDLE_MS-now)/1000
+));
+
+document.getElementById("candleTimer").textContent=
+"Current candle closes in "+remaining+" seconds";
+
 drawChart();
 }
 
 function drawChart(){
 const canvas=document.getElementById("chart");
+
 if(!canvas||!candles.length)return;
+
 const rect=canvas.getBoundingClientRect();
 if(!rect.width||!rect.height)return;
+
 const ctx=canvas.getContext("2d");
 const dpr=window.devicePixelRatio||1;
+
 canvas.width=Math.round(rect.width*dpr);
 canvas.height=Math.round(rect.height*dpr);
+
 ctx.setTransform(dpr,0,0,dpr,0,0);
+
 const w=rect.width,h=rect.height;
 ctx.clearRect(0,0,w,h);
 
 const high0=Math.max(...candles.map(c=>c.high));
 const low0=Math.min(...candles.map(c=>c.low));
 const range=Math.max(high0-low0,.5);
-const high=high0+range*.15,low=low0-range*.15;
+
+const high=high0+range*.15;
+const low=low0-range*.15;
+
 const y=v=>h-((v-low)/(high-low))*h;
 
 ctx.strokeStyle="#263246";
+
 for(let i=0;i<5;i++){
 ctx.beginPath();
 ctx.moveTo(0,i*h/4);
 ctx.lineTo(w,i*h/4);
 ctx.stroke();
 }
+
 const gap=w/candles.length;
 const candleWidth=Math.max(3,gap*.55);
+
 candles.forEach((c,i)=>{
 const x=i*gap+gap/2;
 const up=c.close>=c.open;
 const color=up?"#18c98b":"#f05260";
+
 ctx.strokeStyle=color;
 ctx.fillStyle=color;
 ctx.lineWidth=1.5;
+
 ctx.beginPath();
 ctx.moveTo(x,y(c.high));
 ctx.lineTo(x,y(c.low));
 ctx.stroke();
+
 const top=y(Math.max(c.open,c.close));
 const bottom=y(Math.min(c.open,c.close));
-ctx.fillRect(x-candleWidth/2,top,candleWidth,Math.max(2,bottom-top));
+
+ctx.fillRect(
+x-candleWidth/2,
+top,
+candleWidth,
+Math.max(2,bottom-top)
+);
 });
 }
 
 function startChart(){
 if(chartStarted)return;
+
 chartStarted=true;
 initializeCandles();
 drawChart();
 updatePrice();
+
 setInterval(updatePrice,1000);
 window.addEventListener("resize",drawChart);
 }
@@ -444,11 +596,14 @@ if(tradeRunning){
 alert("Please wait for the current demo trade to finish.");
 return;
 }
+
 const amount=Number(document.getElementById("tradeAmount").value);
-if(!Number.isFinite(amount)||amount<100){
+
+if(!Number.isSafeInteger(amount)||amount<100){
 alert("Minimum demo trade amount is KSh 100.");
 return;
 }
+
 if(amount>walletBalance){
 alert("Insufficient demo wallet balance.");
 return;
@@ -456,32 +611,56 @@ return;
 
 const entryPrice=price;
 const end=Date.now()+10000;
+
 tradeRunning=true;
+
 document.getElementById("buyBtn").disabled=true;
 document.getElementById("sellBtn").disabled=true;
+
 const status=document.getElementById("tradeStatus");
 
 const interval=setInterval(()=>{
-const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
-status.innerHTML="DEMO TRADE RUNNING<br>Direction: "+direction+
+const remaining=Math.max(0,Math.ceil(
+(end-Date.now())/1000
+));
+
+status.innerHTML=
+"DEMO TRADE RUNNING<br>Direction: "+direction+
 "<br>Amount: "+money(amount)+
 "<br>Entry price: "+entryPrice.toFixed(2)+
 "<br>Time remaining: "+remaining+" seconds";
 
 if(Date.now()>=end){
 clearInterval(interval);
+
 const exitPrice=price;
-const won=direction==="BUY"?exitPrice>entryPrice:exitPrice<entryPrice;
-const result=exitPrice===entryPrice?"DRAW":won?"WON":"LOST";
 
-status.innerHTML="<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
-"Direction: "+direction+"<br>Entry: "+entryPrice.toFixed(2)+
-"<br>Exit: "+exitPrice.toFixed(2)+"<br>Duration: 10 seconds<br>No real funds were used.";
+const won=direction==="BUY"
+?exitPrice>entryPrice
+:exitPrice<entryPrice;
 
-trades.unshift({direction,amount,exitPrice,result});
+const result=exitPrice===entryPrice
+?"DRAW":won?"WON":"LOST";
+
+status.innerHTML=
+"<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
+"Direction: "+direction+
+"<br>Entry: "+entryPrice.toFixed(2)+
+"<br>Exit: "+exitPrice.toFixed(2)+
+"<br>Duration: 10 seconds<br>No real funds were used.";
+
+trades.unshift({
+direction,
+amount,
+exitPrice,
+result
+});
+
 trades=trades.slice(0,10);
 showHistory();
+
 tradeRunning=false;
+
 document.getElementById("buyBtn").disabled=false;
 document.getElementById("sellBtn").disabled=false;
 }
@@ -489,9 +668,13 @@ document.getElementById("sellBtn").disabled=false;
 }
 
 function showHistory(){
-document.getElementById("historyList").innerHTML=trades.map(t=>`
+document.getElementById("historyList").innerHTML=
+trades.map(t=>`
 <div class="historyrow">
-<div><strong>${t.direction}</strong><br><span class="small">${money(t.amount)}</span></div>
+<div>
+<strong>${t.direction}</strong><br>
+<span class="small">${money(t.amount)}</span>
+</div>
 <div style="text-align:right">
 <strong class="${t.result==="WON"?"green":t.result==="DRAW"?"":"red"}">${t.result}</strong><br>
 <span class="small">${t.exitPrice.toFixed(2)}</span>
