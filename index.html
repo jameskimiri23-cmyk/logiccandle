@@ -5,15 +5,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080d16">
-<title>LogicCandle - Trading Platform</title>
+<title>LogicCandle</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#080d16;color:#fff;font-family:Arial,sans-serif;min-height:100vh}
+body{background:#080d16;color:white;font-family:Arial,sans-serif;min-height:100vh}
 header{height:65px;padding:0 17px;display:flex;align-items:center;justify-content:space-between;background:#101927;border-bottom:1px solid #263246}
 .logo{font-size:21px;font-weight:900;color:#e8b84d}
 .logo span{color:white}
 .status{font-size:11px;color:#41d69a}
 main{max-width:1100px;margin:auto;padding:16px}
+.auth{max-width:420px;margin:45px auto;background:#101927;border:1px solid #29374b;border-radius:13px;padding:22px}
+.auth h2{margin-bottom:8px;color:#f3c65d}
+.auth p{font-size:13px;color:#9baabd;margin-bottom:18px;line-height:1.6}
+.auth input,.tradebox input{width:100%;padding:14px;border-radius:8px;background:#080d16;border:1px solid #39485d;color:white;font-size:16px;margin:8px 0 13px;outline:none}
+label{display:block;font-size:12px;color:#a9b7c9}
+button{padding:14px 10px;border:0;border-radius:8px;font-size:14px;font-weight:bold;color:white;cursor:pointer}
+button:disabled{opacity:.5}
+.primary{background:#c99a36;width:100%;color:#111;margin-top:5px}
+.secondary{background:#26374c;width:100%;margin-top:10px}
+.logout{background:#39485d;padding:9px 13px;font-size:12px}
+.authmsg{font-size:12px;line-height:1.6;color:#f3c65d;margin-top:12px}
 .balance{background:linear-gradient(120deg,#18283b,#101927);border:1px solid #34445a;border-radius:12px;padding:17px;margin-bottom:15px}
 .small{font-size:12px;color:#9baabd}
 .amount{font-size:27px;font-weight:bold;margin-top:7px;color:#f3c65d}
@@ -21,26 +33,19 @@ main{max-width:1100px;margin:auto;padding:16px}
 .market{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .market h3{font-size:16px}
 .price{font-size:20px;font-weight:bold;color:#39d99b}
-.chartbox{background:#101927;border:1px solid #29374b;border-radius:12px;padding:12px;margin-bottom:15px}
+.chartbox,.tradebox,.history{background:#101927;border:1px solid #29374b;border-radius:12px;padding:15px;margin-bottom:15px}
 .charthead{display:flex;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#a9b7c9}
 canvas{width:100%;height:280px;display:block}
 .timer{text-align:center;font-size:12px;color:#f3c65d;margin-top:8px}
-.tradebox{background:#101927;border:1px solid #29374b;padding:16px;border-radius:12px}
-.tradebox h3{font-size:16px;margin-bottom:15px}
-label{display:block;font-size:12px;color:#a9b7c9;margin-bottom:7px}
-input{width:100%;padding:14px;border-radius:8px;background:#080d16;border:1px solid #39485d;color:white;font-size:17px;outline:none}
-.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
-button{padding:15px 8px;border:0;border-radius:8px;font-size:15px;font-weight:bold;color:white;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
+.tradebox h3,.history h3{font-size:16px;margin-bottom:15px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .buy{background:#0caa76}
 .sell{background:#d74d57}
 .tradeinfo{margin-top:15px;padding:13px;background:#080d16;border-radius:8px;font-size:12px;color:#a9b7c9;line-height:1.8}
-.history{margin-top:17px;background:#101927;border:1px solid #29374b;border-radius:12px;padding:15px}
-.history h3{font-size:15px;margin-bottom:12px}
 .historyrow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #263246;font-size:12px}
-.green{color:#39d99b}
-.red{color:#ff6874}
+.green{color:#39d99b}.red{color:#ff6874}
 footer{text-align:center;color:#758399;font-size:11px;padding:25px 10px}
+#dashboard{display:none}
 @media(min-width:700px){
 main{padding:25px}
 .layout{display:grid;grid-template-columns:1.5fr 1fr;gap:15px}
@@ -51,14 +56,40 @@ canvas{height:360px}
 <body>
 <header>
 <div class="logo">LOGIC<span>CANDLE</span></div>
-<div class="status">● DEMO MARKET</div>
+<div style="display:flex;align-items:center;gap:12px">
+<span class="status">● DEMO MARKET</span>
+<button class="logout" id="logoutBtn" style="display:none" onclick="logout()">LOG OUT</button>
+</div>
 </header>
+
 <main>
+<section class="auth" id="authBox">
+<h2 id="authTitle">Create Account</h2>
+<p id="authDescription">Register to access your LogicCandle demo trading dashboard.</p>
+
+<div id="registerBox">
+<label for="fullName">Full name</label>
+<input id="fullName" type="text" placeholder="Your full name" autocomplete="name">
+</div>
+
+<label for="email">Email address</label>
+<input id="email" type="email" placeholder="Enter your email" autocomplete="email">
+
+<label for="password">Password</label>
+<input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
+
+<button class="primary" id="authSubmit" onclick="submitAuth()">CREATE ACCOUNT</button>
+<button class="secondary" id="switchAuth" onclick="toggleAuth()">I already have an account</button>
+<div class="authmsg" id="authMessage"></div>
+</section>
+
+<section id="dashboard">
 <section class="balance">
 <div class="small">DEMO ACCOUNT BALANCE</div>
 <div class="amount">KSh 10,000.00</div>
 <div class="demo">VIRTUAL FUNDS · NOT REAL MONEY</div>
 </section>
+
 <div class="layout">
 <section>
 <div class="chartbox">
@@ -74,9 +105,10 @@ canvas{height:360px}
 <div class="timer" id="candleTimer">Loading candles...</div>
 </div>
 </section>
+
 <section>
 <div class="tradebox">
-<h3>Place Your Trade</h3>
+<h3>Place Your Demo Trade</h3>
 <label for="tradeAmount">Trade Amount (KES)</label>
 <input id="tradeAmount" type="number" min="100" step="100" value="100">
 <div class="buttons">
@@ -89,22 +121,129 @@ Select BUY or SELL to start a demo trade.<br>
 No real money is used.
 </div>
 </div>
+
 <div class="history">
 <h3>Recent Trades</h3>
 <div id="historyList"><div class="small">No trades yet.</div></div>
 </div>
 </section>
 </div>
+</section>
 <footer>LOGICCANDLE © 2026<br>Demo trading environment. Simulated prices only.</footer>
 </main>
-<script>
-const canvas=document.getElementById("chart");
-const ctx=canvas.getContext("2d");
 
+<script>
+const SUPABASE_URL="https://jbjxjwltpfocryiuhkfy.supabase.co";
+const SUPABASE_KEY="sb_publishable__ORTFLMhlLWZcRYnd4Kkww_G7DSqgm8";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let isLogin=false;
+
+function toggleAuth(){
+isLogin=!isLogin;
+document.getElementById("authTitle").textContent=isLogin?"Welcome Back":"Create Account";
+document.getElementById("authDescription").textContent=isLogin?"Log in to your LogicCandle account.":"Register to access your LogicCandle demo trading dashboard.";
+document.getElementById("registerBox").style.display=isLogin?"none":"block";
+document.getElementById("authSubmit").textContent=isLogin?"LOG IN":"CREATE ACCOUNT";
+document.getElementById("switchAuth").textContent=isLogin?"Create a new account":"I already have an account";
+document.getElementById("authMessage").textContent="";
+}
+
+async function submitAuth(){
+const email=document.getElementById("email").value.trim();
+const password=document.getElementById("password").value;
+const fullName=document.getElementById("fullName").value.trim();
+const message=document.getElementById("authMessage");
+const submit=document.getElementById("authSubmit");
+
+if(!email||!password){
+message.textContent="Please enter your email and password.";
+return;
+}
+if(password.length<6){
+message.textContent="Password must be at least 6 characters.";
+return;
+}
+if(!isLogin&&!fullName){
+message.textContent="Please enter your full name.";
+return;
+}
+
+submit.disabled=true;
+message.textContent="Please wait...";
+
+try{
+if(isLogin){
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error)throw error;
+await showDashboard(data.session);
+}else{
+const {data,error}=await db.auth.signUp({
+email,password,
+options:{data:{full_name:fullName}}
+});
+if(error)throw error;
+
+if(data.session){
+await showDashboard(data.session);
+}else{
+message.textContent="Account created. Check your email for a confirmation link, then return here and log in.";
+}
+}
+}catch(error){
+message.textContent=error.message||"Authentication failed.";
+}finally{
+submit.disabled=false;
+}
+}
+
+async function showDashboard(session){
+if(!session){
+document.getElementById("authBox").style.display="block";
+document.getElementById("dashboard").style.display="none";
+document.getElementById("logoutBtn").style.display="none";
+return;
+}
+document.getElementById("authBox").style.display="none";
+document.getElementById("dashboard").style.display="block";
+document.getElementById("logoutBtn").style.display="block";
+startChart();
+}
+
+async function logout(){
+await db.auth.signOut();
+document.getElementById("dashboard").style.display="none";
+document.getElementById("authBox").style.display="block";
+document.getElementById("logoutBtn").style.display="none";
+document.getElementById("authMessage").textContent="You have logged out.";
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_IN"&&session){
+showDashboard(session);
+}
+if(event==="SIGNED_OUT"){
+showDashboard(null);
+}
+});
+
+async function checkSession(){
+const {data,error}=await db.auth.getSession();
+if(error){
+document.getElementById("authMessage").textContent=error.message;
+return;
+}
+if(data.session)await showDashboard(data.session);
+}
+checkSession();
+
+// DEMO CANDLE CHART
 let price=100;
 let candles=[];
 let trades=[];
 let tradeRunning=false;
+let chartStarted=false;
+let priceTimer=null;
 
 const CANDLE_MS=10000;
 const MAX_CANDLES=35;
@@ -113,106 +252,79 @@ function makeCandle(open,start){
 return {open,high:open,low:open,close:open,start};
 }
 
-// Build 35 completed simulated candles before displaying the chart.
 function initializeCandles(){
 const now=Date.now();
 let simulatedPrice=100;
-const firstStart=now-(MAX_CANDLES*CANDLE_MS);
+const firstStart=Math.floor(now/CANDLE_MS)*CANDLE_MS-MAX_CANDLES*CANDLE_MS;
 
 for(let i=0;i<MAX_CANDLES;i++){
 const open=simulatedPrice;
-let high=open;
-let low=open;
-let close=open;
-const steps=20;
-
-for(let j=0;j<steps;j++){
-const movement=(Math.random()-.49)*.22;
-close=Math.max(1,close+movement);
+let high=open,low=open,close=open;
+for(let j=0;j<20;j++){
+close=Math.max(1,close+(Math.random()-.49)*.22);
 high=Math.max(high,close);
 low=Math.min(low,close);
 }
-
-candles.push({
-open,high,low,close,
-start:firstStart+i*CANDLE_MS
-});
+candles.push({open,high,low,close,start:firstStart+i*CANDLE_MS});
 simulatedPrice=close;
 }
-
 price=simulatedPrice;
-const currentStart=firstStart+MAX_CANDLES*CANDLE_MS;
+const currentStart=Math.floor(now/CANDLE_MS)*CANDLE_MS;
 candles.push(makeCandle(price,currentStart));
 }
 
 function updatePrice(){
 const now=Date.now();
-const movement=(Math.random()-.49)*.22;
-price=Math.max(1,price+movement);
-
+price=Math.max(1,price+(Math.random()-.49)*.22);
 let candle=candles[candles.length-1];
 
-// Align candle boundaries to continuous 10-second intervals.
 while(now>=candle.start+CANDLE_MS){
-candle.close=price;
 candles.push(makeCandle(price,candle.start+CANDLE_MS));
-candles.shift();
+if(candles.length>MAX_CANDLES+1)candles.shift();
 candle=candles[candles.length-1];
 }
-
 candle.close=price;
 candle.high=Math.max(candle.high,price);
 candle.low=Math.min(candle.low,price);
 
 document.getElementById("currentPrice").textContent=price.toFixed(2);
-
 const remaining=Math.max(0,Math.ceil((candle.start+CANDLE_MS-now)/1000));
-document.getElementById("candleTimer").textContent=
-"Current candle closes in "+remaining+" seconds";
-
+document.getElementById("candleTimer").textContent="Current candle closes in "+remaining+" seconds";
 drawChart();
 }
 
 function drawChart(){
+const canvas=document.getElementById("chart");
+if(!canvas||!candles.length)return;
 const rect=canvas.getBoundingClientRect();
 if(!rect.width||!rect.height)return;
-
+const ctx=canvas.getContext("2d");
 const dpr=window.devicePixelRatio||1;
 canvas.width=Math.round(rect.width*dpr);
 canvas.height=Math.round(rect.height*dpr);
 ctx.setTransform(dpr,0,0,dpr,0,0);
-
-const w=rect.width;
-const h=rect.height;
+const w=rect.width,h=rect.height;
 ctx.clearRect(0,0,w,h);
 
-const visible=candles;
-let high=Math.max(...visible.map(c=>c.high));
-let low=Math.min(...visible.map(c=>c.low));
-const range=Math.max(high-low,0.5);
-high+=range*.15;
-low-=range*.15;
-
-function y(v){return h-((v-low)/(high-low))*h;}
+const high0=Math.max(...candles.map(c=>c.high));
+const low0=Math.min(...candles.map(c=>c.low));
+const range=Math.max(high0-low0,.5);
+const high=high0+range*.15,low=low0-range*.15;
+const y=v=>h-((v-low)/(high-low))*h;
 
 ctx.strokeStyle="#263246";
-ctx.lineWidth=1;
 for(let i=0;i<5;i++){
-const gy=i*h/4;
 ctx.beginPath();
-ctx.moveTo(0,gy);
-ctx.lineTo(w,gy);
+ctx.moveTo(0,i*h/4);
+ctx.lineTo(w,i*h/4);
 ctx.stroke();
 }
-
-const gap=w/visible.length;
+const gap=w/candles.length;
 const candleWidth=Math.max(3,gap*.55);
-
-visible.forEach((c,i)=>{
+candles.forEach((c,i)=>{
 const x=i*gap+gap/2;
 const up=c.close>=c.open;
 const color=up?"#18c98b":"#f05260";
-
 ctx.strokeStyle=color;
 ctx.fillStyle=color;
 ctx.lineWidth=1.5;
@@ -220,11 +332,20 @@ ctx.beginPath();
 ctx.moveTo(x,y(c.high));
 ctx.lineTo(x,y(c.low));
 ctx.stroke();
-
 const top=y(Math.max(c.open,c.close));
 const bottom=y(Math.min(c.open,c.close));
 ctx.fillRect(x-candleWidth/2,top,candleWidth,Math.max(2,bottom-top));
 });
+}
+
+function startChart(){
+if(chartStarted)return;
+chartStarted=true;
+initializeCandles();
+drawChart();
+updatePrice();
+priceTimer=setInterval(updatePrice,100);
+window.addEventListener("resize",drawChart);
 }
 
 function placeTrade(direction){
@@ -232,49 +353,36 @@ if(tradeRunning){
 alert("Please wait for the current demo trade to finish.");
 return;
 }
-
 const amount=Number(document.getElementById("tradeAmount").value);
 if(!Number.isFinite(amount)||amount<100){
 alert("Minimum demo trade amount is KSh 100.");
 return;
 }
-
 const entryPrice=price;
 const end=Date.now()+10000;
 tradeRunning=true;
-
 document.getElementById("buyBtn").disabled=true;
 document.getElementById("sellBtn").disabled=true;
-
 const status=document.getElementById("tradeStatus");
 
 const interval=setInterval(()=>{
 const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
-
-status.innerHTML=
-"DEMO TRADE RUNNING<br>"+
-"Direction: "+direction+"<br>"+
-"Amount: KSh "+amount.toLocaleString("en-KE")+"<br>"+
-"Entry price: "+entryPrice.toFixed(2)+"<br>"+
-"Time remaining: "+remaining+" seconds";
+status.innerHTML="DEMO TRADE RUNNING<br>Direction: "+direction+
+"<br>Amount: KSh "+amount.toLocaleString("en-KE")+
+"<br>Entry price: "+entryPrice.toFixed(2)+
+"<br>Time remaining: "+remaining+" seconds";
 
 if(Date.now()>=end){
 clearInterval(interval);
 const exitPrice=price;
 const won=direction==="BUY"?exitPrice>entryPrice:exitPrice<entryPrice;
-const result=won?"WON":exitPrice===entryPrice?"DRAW":"LOST";
-
-status.innerHTML=
-"<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
-"Direction: "+direction+"<br>"+
-"Entry: "+entryPrice.toFixed(2)+"<br>"+
-"Exit: "+exitPrice.toFixed(2)+"<br>"+
-"Duration: 10 seconds<br>No real funds were deducted.";
-
-trades.unshift({direction,amount,entryPrice,exitPrice,result});
+const result=exitPrice===entryPrice?"DRAW":won?"WON":"LOST";
+status.innerHTML="<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
+"Direction: "+direction+"<br>Entry: "+entryPrice.toFixed(2)+
+"<br>Exit: "+exitPrice.toFixed(2)+"<br>Duration: 10 seconds<br>No real funds were deducted.";
+trades.unshift({direction,amount,exitPrice,result});
 trades=trades.slice(0,10);
 showHistory();
-
 tradeRunning=false;
 document.getElementById("buyBtn").disabled=false;
 document.getElementById("sellBtn").disabled=false;
@@ -284,29 +392,15 @@ document.getElementById("sellBtn").disabled=false;
 
 function showHistory(){
 const list=document.getElementById("historyList");
-if(!trades.length){
-list.innerHTML='<div class="small">No trades yet.</div>';
-return;
-}
-
 list.innerHTML=trades.map(t=>`
 <div class="historyrow">
-<div>
-<strong>${t.direction}</strong><br>
-<span class="small">KSh ${t.amount.toLocaleString("en-KE")}</span>
-</div>
+<div><strong>${t.direction}</strong><br>
+<span class="small">KSh ${t.amount.toLocaleString("en-KE")}</span></div>
 <div style="text-align:right">
 <strong class="${t.result==="WON"?"green":t.result==="DRAW"?"":"red"}">${t.result}</strong><br>
-<span class="small">${t.exitPrice.toFixed(2)}</span>
-</div>
+<span class="small">${t.exitPrice.toFixed(2)}</span></div>
 </div>`).join("");
 }
-
-initializeCandles();
-drawChart();
-updatePrice();
-setInterval(updatePrice,100);
-window.addEventListener("resize",drawChart);
 </script>
 </body>
 </html>
