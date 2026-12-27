@@ -1,0 +1,2 @@
+# logiccandle
+LogicCandle Trading Platform
