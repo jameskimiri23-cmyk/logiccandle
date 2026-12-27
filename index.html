@@ -54,6 +54,7 @@ canvas{height:360px}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">LOGIC<span>CANDLE</span></div>
 <div style="display:flex;align-items:center;gap:12px">
@@ -129,6 +130,7 @@ No real money is used.
 </section>
 </div>
 </section>
+
 <footer>LOGICCANDLE © 2026<br>Demo trading environment. Simulated prices only.</footer>
 </main>
 
@@ -187,7 +189,7 @@ if(error)throw error;
 if(data.session){
 await showDashboard(data.session);
 }else{
-message.textContent="Account created. Check your email for a confirmation link, then return here and log in.";
+message.textContent="Account created. Please log in.";
 }
 }
 }catch(error){
@@ -255,96 +257,141 @@ return {open,high:open,low:open,close:open,start};
 function initializeCandles(){
 const now=Date.now();
 let simulatedPrice=100;
-const firstStart=Math.floor(now/CANDLE_MS)*CANDLE_MS-MAX_CANDLES*CANDLE_MS;
+const firstStart=now-MAX_CANDLES*CANDLE_MS;
 
 for(let i=0;i<MAX_CANDLES;i++){
 const open=simulatedPrice;
 let high=open,low=open,close=open;
+
 for(let j=0;j<20;j++){
 close=Math.max(1,close+(Math.random()-.49)*.22);
 high=Math.max(high,close);
 low=Math.min(low,close);
 }
-candles.push({open,high,low,close,start:firstStart+i*CANDLE_MS});
+
+candles.push({
+open,high,low,close,
+start:firstStart+i*CANDLE_MS
+});
 simulatedPrice=close;
 }
+
 price=simulatedPrice;
-const currentStart=Math.floor(now/CANDLE_MS)*CANDLE_MS;
-candles.push(makeCandle(price,currentStart));
+
+// The live candle starts when the chart starts.
+candles.push(makeCandle(price,now));
 }
 
 function updatePrice(){
 const now=Date.now();
+
+// One price movement per second.
 price=Math.max(1,price+(Math.random()-.49)*.22);
+
 let candle=candles[candles.length-1];
 
 while(now>=candle.start+CANDLE_MS){
-candles.push(makeCandle(price,candle.start+CANDLE_MS));
-if(candles.length>MAX_CANDLES+1)candles.shift();
+const nextStart=candle.start+CANDLE_MS;
+candles.push(makeCandle(price,nextStart));
+
+if(candles.length>MAX_CANDLES+1){
+candles.shift();
+}
 candle=candles[candles.length-1];
 }
+
 candle.close=price;
 candle.high=Math.max(candle.high,price);
 candle.low=Math.min(candle.low,price);
 
 document.getElementById("currentPrice").textContent=price.toFixed(2);
-const remaining=Math.max(0,Math.ceil((candle.start+CANDLE_MS-now)/1000));
-document.getElementById("candleTimer").textContent="Current candle closes in "+remaining+" seconds";
+
+const remaining=Math.max(
+0,
+Math.ceil((candle.start+CANDLE_MS-now)/1000)
+);
+
+document.getElementById("candleTimer").textContent=
+"Current candle closes in "+remaining+" seconds";
+
 drawChart();
 }
 
 function drawChart(){
 const canvas=document.getElementById("chart");
 if(!canvas||!candles.length)return;
+
 const rect=canvas.getBoundingClientRect();
 if(!rect.width||!rect.height)return;
+
 const ctx=canvas.getContext("2d");
 const dpr=window.devicePixelRatio||1;
+
 canvas.width=Math.round(rect.width*dpr);
 canvas.height=Math.round(rect.height*dpr);
+
 ctx.setTransform(dpr,0,0,dpr,0,0);
+
 const w=rect.width,h=rect.height;
 ctx.clearRect(0,0,w,h);
 
 const high0=Math.max(...candles.map(c=>c.high));
 const low0=Math.min(...candles.map(c=>c.low));
 const range=Math.max(high0-low0,.5);
-const high=high0+range*.15,low=low0-range*.15;
+
+const high=high0+range*.15;
+const low=low0-range*.15;
 const y=v=>h-((v-low)/(high-low))*h;
 
 ctx.strokeStyle="#263246";
+
 for(let i=0;i<5;i++){
 ctx.beginPath();
 ctx.moveTo(0,i*h/4);
 ctx.lineTo(w,i*h/4);
 ctx.stroke();
 }
+
 const gap=w/candles.length;
 const candleWidth=Math.max(3,gap*.55);
+
 candles.forEach((c,i)=>{
 const x=i*gap+gap/2;
 const up=c.close>=c.open;
 const color=up?"#18c98b":"#f05260";
+
 ctx.strokeStyle=color;
 ctx.fillStyle=color;
 ctx.lineWidth=1.5;
+
 ctx.beginPath();
 ctx.moveTo(x,y(c.high));
 ctx.lineTo(x,y(c.low));
 ctx.stroke();
+
 const top=y(Math.max(c.open,c.close));
 const bottom=y(Math.min(c.open,c.close));
-ctx.fillRect(x-candleWidth/2,top,candleWidth,Math.max(2,bottom-top));
+
+ctx.fillRect(
+x-candleWidth/2,
+top,
+candleWidth,
+Math.max(2,bottom-top)
+);
 });
 }
 
 function startChart(){
 if(chartStarted)return;
+
 chartStarted=true;
 initializeCandles();
 drawChart();
 updatePrice();
-priceTimer=setInterval(updatePrice,100);
+
+// IMPORTANT: update once every 1000ms, not every 100ms.
+priceTimer=setInterval(updatePrice,1000);
+
 window.addEventListener("resize",drawChart);
 }
 
@@ -353,53 +400,89 @@ if(tradeRunning){
 alert("Please wait for the current demo trade to finish.");
 return;
 }
+
 const amount=Number(document.getElementById("tradeAmount").value);
+
 if(!Number.isFinite(amount)||amount<100){
 alert("Minimum demo trade amount is KSh 100.");
 return;
 }
+
 const entryPrice=price;
 const end=Date.now()+10000;
+
 tradeRunning=true;
+
 document.getElementById("buyBtn").disabled=true;
 document.getElementById("sellBtn").disabled=true;
+
 const status=document.getElementById("tradeStatus");
 
 const interval=setInterval(()=>{
-const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
-status.innerHTML="DEMO TRADE RUNNING<br>Direction: "+direction+
+const remaining=Math.max(
+0,
+Math.ceil((end-Date.now())/1000)
+);
+
+status.innerHTML=
+"DEMO TRADE RUNNING<br>"+
+"Direction: "+direction+
 "<br>Amount: KSh "+amount.toLocaleString("en-KE")+
 "<br>Entry price: "+entryPrice.toFixed(2)+
 "<br>Time remaining: "+remaining+" seconds";
 
 if(Date.now()>=end){
 clearInterval(interval);
+
 const exitPrice=price;
-const won=direction==="BUY"?exitPrice>entryPrice:exitPrice<entryPrice;
-const result=exitPrice===entryPrice?"DRAW":won?"WON":"LOST";
-status.innerHTML="<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
-"Direction: "+direction+"<br>Entry: "+entryPrice.toFixed(2)+
-"<br>Exit: "+exitPrice.toFixed(2)+"<br>Duration: 10 seconds<br>No real funds were deducted.";
-trades.unshift({direction,amount,exitPrice,result});
+const won=direction==="BUY"
+?exitPrice>entryPrice
+:exitPrice<entryPrice;
+
+const result=exitPrice===entryPrice
+?"DRAW"
+:won?"WON":"LOST";
+
+status.innerHTML=
+"<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
+"Direction: "+direction+
+"<br>Entry: "+entryPrice.toFixed(2)+
+"<br>Exit: "+exitPrice.toFixed(2)+
+"<br>Duration: 10 seconds<br>No real funds were deducted.";
+
+trades.unshift({
+direction,
+amount,
+exitPrice,
+result
+});
+
 trades=trades.slice(0,10);
 showHistory();
+
 tradeRunning=false;
+
 document.getElementById("buyBtn").disabled=false;
 document.getElementById("sellBtn").disabled=false;
 }
-},100);
+},250);
 }
 
 function showHistory(){
 const list=document.getElementById("historyList");
+
 list.innerHTML=trades.map(t=>`
 <div class="historyrow">
-<div><strong>${t.direction}</strong><br>
-<span class="small">KSh ${t.amount.toLocaleString("en-KE")}</span></div>
+<div>
+<strong>${t.direction}</strong><br>
+<span class="small">KSh ${t.amount.toLocaleString("en-KE")}</span>
+</div>
 <div style="text-align:right">
 <strong class="${t.result==="WON"?"green":t.result==="DRAW"?"":"red"}">${t.result}</strong><br>
-<span class="small">${t.exitPrice.toFixed(2)}</span></div>
-</div>`).join("");
+<span class="small">${t.exitPrice.toFixed(2)}</span>
+</div>
+</div>
+`).join("");
 }
 </script>
 </body>
