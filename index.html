@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080d16">
 <title>LogicCandle</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -18,26 +18,32 @@ main{max-width:1100px;margin:auto;padding:16px}
 .auth{max-width:420px;margin:45px auto;background:#101927;border:1px solid #29374b;border-radius:13px;padding:22px}
 .auth h2{margin-bottom:8px;color:#f3c65d}
 .auth p{font-size:13px;color:#9baabd;margin-bottom:18px;line-height:1.6}
-.auth input,.tradebox input{width:100%;padding:14px;border-radius:8px;background:#080d16;border:1px solid #39485d;color:white;font-size:16px;margin:8px 0 13px;outline:none}
+input{width:100%;padding:14px;border-radius:8px;background:#080d16;border:1px solid #39485d;color:white;font-size:16px;margin:8px 0 13px;outline:none}
 label{display:block;font-size:12px;color:#a9b7c9}
-button{padding:14px 10px;border:0;border-radius:8px;font-size:14px;font-weight:bold;color:white;cursor:pointer}
+button{padding:13px 10px;border:0;border-radius:8px;font-size:13px;font-weight:bold;color:white;cursor:pointer}
 button:disabled{opacity:.5}
 .primary{background:#c99a36;width:100%;color:#111;margin-top:5px}
 .secondary{background:#26374c;width:100%;margin-top:10px}
 .logout{background:#39485d;padding:9px 13px;font-size:12px}
 .authmsg{font-size:12px;line-height:1.6;color:#f3c65d;margin-top:12px}
-.balance{background:linear-gradient(120deg,#18283b,#101927);border:1px solid #34445a;border-radius:12px;padding:17px;margin-bottom:15px}
+.balance,.wallet,.chartbox,.tradebox,.history{background:#101927;border:1px solid #29374b;border-radius:12px;padding:16px;margin-bottom:15px}
+.balance{background:linear-gradient(120deg,#18283b,#101927)}
 .small{font-size:12px;color:#9baabd}
 .amount{font-size:27px;font-weight:bold;margin-top:7px;color:#f3c65d}
 .demo{font-size:10px;color:#f1bd51;margin-top:7px}
+.wallet h3,.tradebox h3,.history h3{font-size:16px;margin-bottom:13px}
+.walletbuttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.deposit{background:#0caa76}
+.withdraw{background:#c28b31}
+.walletform{display:none;margin-top:15px;padding:14px;background:#080d16;border-radius:9px}
+.walletform button{width:100%;margin-top:5px}
+.notice{font-size:11px;color:#f3c65d;line-height:1.6;margin-top:12px}
 .market{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .market h3{font-size:16px}
 .price{font-size:20px;font-weight:bold;color:#39d99b}
-.chartbox,.tradebox,.history{background:#101927;border:1px solid #29374b;border-radius:12px;padding:15px;margin-bottom:15px}
 .charthead{display:flex;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#a9b7c9}
 canvas{width:100%;height:280px;display:block}
 .timer{text-align:center;font-size:12px;color:#f3c65d;margin-top:8px}
-.tradebox h3,.history h3{font-size:16px;margin-bottom:15px}
 .buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .buy{background:#0caa76}
 .sell{background:#d74d57}
@@ -54,7 +60,6 @@ canvas{height:360px}
 </style>
 </head>
 <body>
-
 <header>
 <div class="logo">LOGIC<span>CANDLE</span></div>
 <div style="display:flex;align-items:center;gap:12px">
@@ -66,29 +71,62 @@ canvas{height:360px}
 <main>
 <section class="auth" id="authBox">
 <h2 id="authTitle">Create Account</h2>
-<p id="authDescription">Register to access your LogicCandle demo trading dashboard.</p>
-
+<p id="authDescription">Register to access your LogicCandle account.</p>
 <div id="registerBox">
 <label for="fullName">Full name</label>
-<input id="fullName" type="text" placeholder="Your full name" autocomplete="name">
+<input id="fullName" type="text" placeholder="Your full name">
 </div>
-
 <label for="email">Email address</label>
-<input id="email" type="email" placeholder="Enter your email" autocomplete="email">
-
+<input id="email" type="email" placeholder="Enter your email">
 <label for="password">Password</label>
-<input id="password" type="password" placeholder="At least 6 characters" autocomplete="current-password">
-
+<input id="password" type="password" placeholder="At least 6 characters">
 <button class="primary" id="authSubmit" onclick="submitAuth()">CREATE ACCOUNT</button>
 <button class="secondary" id="switchAuth" onclick="toggleAuth()">I already have an account</button>
 <div class="authmsg" id="authMessage"></div>
 </section>
 
 <section id="dashboard">
+
 <section class="balance">
 <div class="small">DEMO ACCOUNT BALANCE</div>
-<div class="amount">KSh 10,000.00</div>
+<div class="amount" id="balanceDisplay">KSh 10,000.00</div>
 <div class="demo">VIRTUAL FUNDS · NOT REAL MONEY</div>
+</section>
+
+<section class="wallet">
+<h3>MY WALLET</h3>
+<div class="small">Available wallet balance</div>
+<div class="amount" id="walletBalance">KSh 10,000.00</div>
+
+<div class="walletbuttons">
+<button class="deposit" onclick="openWalletForm('depositForm')">＋ DEPOSIT</button>
+<button class="withdraw" onclick="openWalletForm('withdrawForm')">− WITHDRAW</button>
+</div>
+
+<div class="walletform" id="depositForm">
+<h3>Deposit Funds</h3>
+<label for="depositAmount">Deposit amount (KES)</label>
+<input id="depositAmount" type="number" min="100" placeholder="Enter amount">
+<button class="deposit" onclick="demoDeposit()">CONTINUE DEPOSIT</button>
+</div>
+
+<div class="walletform" id="withdrawForm">
+<h3>Withdraw Funds</h3>
+<label for="withdrawAmount">Withdrawal amount (KES)</label>
+<input id="withdrawAmount" type="number" min="100" placeholder="Enter amount">
+<label for="mpesaNumber">M-Pesa phone number</label>
+<input id="mpesaNumber" type="tel" placeholder="2547XXXXXXXX">
+<button class="withdraw" onclick="demoWithdraw()">CONTINUE WITHDRAWAL</button>
+</div>
+
+<div class="notice" id="walletMessage">
+Demo wallet only. Payment and withdrawal services are not connected yet.
+</div>
+</section>
+
+<section class="history">
+<h3>Wallet Transactions</h3>
+<div id="walletHistory"><div class="small">No transactions yet.</div></div>
 </section>
 
 <div class="layout">
@@ -122,7 +160,6 @@ Select BUY or SELL to start a demo trade.<br>
 No real money is used.
 </div>
 </div>
-
 <div class="history">
 <h3>Recent Trades</h3>
 <div id="historyList"><div class="small">No trades yet.</div></div>
@@ -130,8 +167,7 @@ No real money is used.
 </section>
 </div>
 </section>
-
-<footer>LOGICCANDLE © 2026<br>Demo trading environment. Simulated prices only.</footer>
+<footer>LOGICCANDLE © 2026<br>Demo trading and wallet environment. Simulated funds and prices only.</footer>
 </main>
 
 <script>
@@ -140,11 +176,81 @@ const SUPABASE_KEY="sb_publishable__ORTFLMhlLWZcRYnd4Kkww_G7DSqgm8";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let isLogin=false;
+let walletBalance=10000;
+let walletTransactions=[];
+let trades=[];
+
+function money(n){
+return "KSh "+Number(n).toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function updateWallet(){
+document.getElementById("walletBalance").textContent=money(walletBalance);
+document.getElementById("balanceDisplay").textContent=money(walletBalance);
+}
+
+function openWalletForm(id){
+document.getElementById("depositForm").style.display="none";
+document.getElementById("withdrawForm").style.display="none";
+document.getElementById(id).style.display="block";
+document.getElementById("walletMessage").textContent="Demo mode: no real payment will be processed.";
+}
+
+function demoDeposit(){
+const amount=Number(document.getElementById("depositAmount").value);
+if(!Number.isFinite(amount)||amount<100){
+alert("Minimum demo deposit is KSh 100.");
+return;
+}
+walletBalance+=amount;
+addWalletTransaction("DEMO DEPOSIT",amount);
+updateWallet();
+document.getElementById("depositAmount").value="";
+document.getElementById("depositForm").style.display="none";
+document.getElementById("walletMessage").textContent="Demo deposit recorded. No real money was received.";
+}
+
+function demoWithdraw(){
+const amount=Number(document.getElementById("withdrawAmount").value);
+const phone=document.getElementById("mpesaNumber").value.trim();
+
+if(!Number.isFinite(amount)||amount<100){
+alert("Minimum demo withdrawal is KSh 100.");
+return;
+}
+if(amount>walletBalance){
+alert("Insufficient demo wallet balance.");
+return;
+}
+if(!/^2547\d{8}$/.test(phone)){
+alert("Enter a valid M-Pesa number starting with 2547.");
+return;
+}
+walletBalance-=amount;
+addWalletTransaction("DEMO WITHDRAWAL",amount);
+updateWallet();
+document.getElementById("withdrawAmount").value="";
+document.getElementById("mpesaNumber").value="";
+document.getElementById("withdrawForm").style.display="none";
+document.getElementById("walletMessage").textContent="Demo withdrawal recorded. No money was sent to M-Pesa.";
+}
+
+function addWalletTransaction(type,amount){
+walletTransactions.unshift({
+type,amount,date:new Date().toLocaleString()
+});
+walletTransactions=walletTransactions.slice(0,20);
+document.getElementById("walletHistory").innerHTML=walletTransactions.map(t=>`
+<div class="historyrow">
+<div><strong>${t.type}</strong><br><span class="small">${t.date}</span></div>
+<div><strong>${money(t.amount)}</strong></div>
+</div>`).join("");
+}
 
 function toggleAuth(){
 isLogin=!isLogin;
 document.getElementById("authTitle").textContent=isLogin?"Welcome Back":"Create Account";
-document.getElementById("authDescription").textContent=isLogin?"Log in to your LogicCandle account.":"Register to access your LogicCandle demo trading dashboard.";
+document.getElementById("authDescription").textContent=isLogin?"Log in to your LogicCandle account.":"Register to access your LogicCandle account.";
 document.getElementById("registerBox").style.display=isLogin?"none":"block";
 document.getElementById("authSubmit").textContent=isLogin?"LOG IN":"CREATE ACCOUNT";
 document.getElementById("switchAuth").textContent=isLogin?"Create a new account":"I already have an account";
@@ -158,18 +264,9 @@ const fullName=document.getElementById("fullName").value.trim();
 const message=document.getElementById("authMessage");
 const submit=document.getElementById("authSubmit");
 
-if(!email||!password){
-message.textContent="Please enter your email and password.";
-return;
-}
-if(password.length<6){
-message.textContent="Password must be at least 6 characters.";
-return;
-}
-if(!isLogin&&!fullName){
-message.textContent="Please enter your full name.";
-return;
-}
+if(!email||!password){message.textContent="Please enter your email and password.";return;}
+if(password.length<6){message.textContent="Password must be at least 6 characters.";return;}
+if(!isLogin&&!fullName){message.textContent="Please enter your full name.";return;}
 
 submit.disabled=true;
 message.textContent="Please wait...";
@@ -181,11 +278,9 @@ if(error)throw error;
 await showDashboard(data.session);
 }else{
 const {data,error}=await db.auth.signUp({
-email,password,
-options:{data:{full_name:fullName}}
+email,password,options:{data:{full_name:fullName}}
 });
 if(error)throw error;
-
 if(data.session){
 await showDashboard(data.session);
 }else{
@@ -209,6 +304,7 @@ return;
 document.getElementById("authBox").style.display="none";
 document.getElementById("dashboard").style.display="block";
 document.getElementById("logoutBtn").style.display="block";
+updateWallet();
 startChart();
 }
 
@@ -221,12 +317,8 @@ document.getElementById("authMessage").textContent="You have logged out.";
 }
 
 db.auth.onAuthStateChange((event,session)=>{
-if(event==="SIGNED_IN"&&session){
-showDashboard(session);
-}
-if(event==="SIGNED_OUT"){
-showDashboard(null);
-}
+if(event==="SIGNED_IN"&&session)showDashboard(session);
+if(event==="SIGNED_OUT")showDashboard(null);
 });
 
 async function checkSession(){
@@ -242,10 +334,8 @@ checkSession();
 // DEMO CANDLE CHART
 let price=100;
 let candles=[];
-let trades=[];
 let tradeRunning=false;
 let chartStarted=false;
-let priceTimer=null;
 
 const CANDLE_MS=10000;
 const MAX_CANDLES=35;
@@ -262,136 +352,90 @@ const firstStart=now-MAX_CANDLES*CANDLE_MS;
 for(let i=0;i<MAX_CANDLES;i++){
 const open=simulatedPrice;
 let high=open,low=open,close=open;
-
 for(let j=0;j<20;j++){
 close=Math.max(1,close+(Math.random()-.49)*.22);
 high=Math.max(high,close);
 low=Math.min(low,close);
 }
-
-candles.push({
-open,high,low,close,
-start:firstStart+i*CANDLE_MS
-});
+candles.push({open,high,low,close,start:firstStart+i*CANDLE_MS});
 simulatedPrice=close;
 }
-
 price=simulatedPrice;
-
-// The live candle starts when the chart starts.
 candles.push(makeCandle(price,now));
 }
 
 function updatePrice(){
 const now=Date.now();
-
-// One price movement per second.
 price=Math.max(1,price+(Math.random()-.49)*.22);
-
 let candle=candles[candles.length-1];
 
 while(now>=candle.start+CANDLE_MS){
-const nextStart=candle.start+CANDLE_MS;
-candles.push(makeCandle(price,nextStart));
-
-if(candles.length>MAX_CANDLES+1){
-candles.shift();
-}
+candles.push(makeCandle(price,candle.start+CANDLE_MS));
+if(candles.length>MAX_CANDLES+1)candles.shift();
 candle=candles[candles.length-1];
 }
-
 candle.close=price;
 candle.high=Math.max(candle.high,price);
 candle.low=Math.min(candle.low,price);
 
 document.getElementById("currentPrice").textContent=price.toFixed(2);
-
-const remaining=Math.max(
-0,
-Math.ceil((candle.start+CANDLE_MS-now)/1000)
-);
-
-document.getElementById("candleTimer").textContent=
-"Current candle closes in "+remaining+" seconds";
-
+const remaining=Math.max(0,Math.ceil((candle.start+CANDLE_MS-now)/1000));
+document.getElementById("candleTimer").textContent="Current candle closes in "+remaining+" seconds";
 drawChart();
 }
 
 function drawChart(){
 const canvas=document.getElementById("chart");
 if(!canvas||!candles.length)return;
-
 const rect=canvas.getBoundingClientRect();
 if(!rect.width||!rect.height)return;
-
 const ctx=canvas.getContext("2d");
 const dpr=window.devicePixelRatio||1;
-
 canvas.width=Math.round(rect.width*dpr);
 canvas.height=Math.round(rect.height*dpr);
-
 ctx.setTransform(dpr,0,0,dpr,0,0);
-
 const w=rect.width,h=rect.height;
 ctx.clearRect(0,0,w,h);
 
 const high0=Math.max(...candles.map(c=>c.high));
 const low0=Math.min(...candles.map(c=>c.low));
 const range=Math.max(high0-low0,.5);
-
-const high=high0+range*.15;
-const low=low0-range*.15;
+const high=high0+range*.15,low=low0-range*.15;
 const y=v=>h-((v-low)/(high-low))*h;
 
 ctx.strokeStyle="#263246";
-
 for(let i=0;i<5;i++){
 ctx.beginPath();
 ctx.moveTo(0,i*h/4);
 ctx.lineTo(w,i*h/4);
 ctx.stroke();
 }
-
 const gap=w/candles.length;
 const candleWidth=Math.max(3,gap*.55);
-
 candles.forEach((c,i)=>{
 const x=i*gap+gap/2;
 const up=c.close>=c.open;
 const color=up?"#18c98b":"#f05260";
-
 ctx.strokeStyle=color;
 ctx.fillStyle=color;
 ctx.lineWidth=1.5;
-
 ctx.beginPath();
 ctx.moveTo(x,y(c.high));
 ctx.lineTo(x,y(c.low));
 ctx.stroke();
-
 const top=y(Math.max(c.open,c.close));
 const bottom=y(Math.min(c.open,c.close));
-
-ctx.fillRect(
-x-candleWidth/2,
-top,
-candleWidth,
-Math.max(2,bottom-top)
-);
+ctx.fillRect(x-candleWidth/2,top,candleWidth,Math.max(2,bottom-top));
 });
 }
 
 function startChart(){
 if(chartStarted)return;
-
 chartStarted=true;
 initializeCandles();
 drawChart();
 updatePrice();
-
-// IMPORTANT: update once every 1000ms, not every 100ms.
-priceTimer=setInterval(updatePrice,1000);
-
+setInterval(updatePrice,1000);
 window.addEventListener("resize",drawChart);
 }
 
@@ -400,68 +444,44 @@ if(tradeRunning){
 alert("Please wait for the current demo trade to finish.");
 return;
 }
-
 const amount=Number(document.getElementById("tradeAmount").value);
-
 if(!Number.isFinite(amount)||amount<100){
 alert("Minimum demo trade amount is KSh 100.");
+return;
+}
+if(amount>walletBalance){
+alert("Insufficient demo wallet balance.");
 return;
 }
 
 const entryPrice=price;
 const end=Date.now()+10000;
-
 tradeRunning=true;
-
 document.getElementById("buyBtn").disabled=true;
 document.getElementById("sellBtn").disabled=true;
-
 const status=document.getElementById("tradeStatus");
 
 const interval=setInterval(()=>{
-const remaining=Math.max(
-0,
-Math.ceil((end-Date.now())/1000)
-);
-
-status.innerHTML=
-"DEMO TRADE RUNNING<br>"+
-"Direction: "+direction+
-"<br>Amount: KSh "+amount.toLocaleString("en-KE")+
+const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+status.innerHTML="DEMO TRADE RUNNING<br>Direction: "+direction+
+"<br>Amount: "+money(amount)+
 "<br>Entry price: "+entryPrice.toFixed(2)+
 "<br>Time remaining: "+remaining+" seconds";
 
 if(Date.now()>=end){
 clearInterval(interval);
-
 const exitPrice=price;
-const won=direction==="BUY"
-?exitPrice>entryPrice
-:exitPrice<entryPrice;
+const won=direction==="BUY"?exitPrice>entryPrice:exitPrice<entryPrice;
+const result=exitPrice===entryPrice?"DRAW":won?"WON":"LOST";
 
-const result=exitPrice===entryPrice
-?"DRAW"
-:won?"WON":"LOST";
+status.innerHTML="<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
+"Direction: "+direction+"<br>Entry: "+entryPrice.toFixed(2)+
+"<br>Exit: "+exitPrice.toFixed(2)+"<br>Duration: 10 seconds<br>No real funds were used.";
 
-status.innerHTML=
-"<strong class='"+(won?"green":result==="DRAW"?"":"red")+"'>DEMO TRADE "+result+"</strong><br>"+
-"Direction: "+direction+
-"<br>Entry: "+entryPrice.toFixed(2)+
-"<br>Exit: "+exitPrice.toFixed(2)+
-"<br>Duration: 10 seconds<br>No real funds were deducted.";
-
-trades.unshift({
-direction,
-amount,
-exitPrice,
-result
-});
-
+trades.unshift({direction,amount,exitPrice,result});
 trades=trades.slice(0,10);
 showHistory();
-
 tradeRunning=false;
-
 document.getElementById("buyBtn").disabled=false;
 document.getElementById("sellBtn").disabled=false;
 }
@@ -469,20 +489,14 @@ document.getElementById("sellBtn").disabled=false;
 }
 
 function showHistory(){
-const list=document.getElementById("historyList");
-
-list.innerHTML=trades.map(t=>`
+document.getElementById("historyList").innerHTML=trades.map(t=>`
 <div class="historyrow">
-<div>
-<strong>${t.direction}</strong><br>
-<span class="small">KSh ${t.amount.toLocaleString("en-KE")}</span>
-</div>
+<div><strong>${t.direction}</strong><br><span class="small">${money(t.amount)}</span></div>
 <div style="text-align:right">
 <strong class="${t.result==="WON"?"green":t.result==="DRAW"?"":"red"}">${t.result}</strong><br>
 <span class="small">${t.exitPrice.toFixed(2)}</span>
 </div>
-</div>
-`).join("");
+</div>`).join("");
 }
 </script>
 </body>
